@@ -33,4 +33,15 @@ sealed class Screen(
 object Routes {
     const val LOGIN = "login"
     const val SIGNUP = "signup"
+
+    // Report history
+    const val HISTORY_LIST = "report_history/list/{filter}"
+    fun historyList(filter: String) = "report_history/list/$filter"
+    const val HISTORY_DETAIL = "report_history/detail/{id}"
+    fun historyDetail(id: Int) = "report_history/detail/$id"
+
+    // More (nagsisimula sa "more/" para naka-highlight pa rin ang More tab)
+    const val MORE_ACCOUNT = "more/account"
+    const val MORE_PERSONAL = "more/personal"
+    const val MORE_PASSWORD = "more/password"
 }

@@ -49,7 +49,8 @@ fun AppBottomBar(navController: NavController) {
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         items.forEach { screen ->
-            val selected = currentRoute == screen.route
+            val selected = currentRoute == screen.route ||
+                    currentRoute?.startsWith(screen.route + "/") == true
             val color = if (selected) NavSelected else NavUnselected
 
             Column(
@@ -61,11 +62,8 @@ fun AppBottomBar(navController: NavController) {
                     ) {
                         // Lilipat sa page na pinindot
                         navController.navigate(screen.route) {
-                            popUpTo(Screen.Report.route) {
-                                saveState = true
-                            }
+                            popUpTo(Screen.Report.route)
                             launchSingleTop = true
-                            restoreState = true
                         }
                     },
                 horizontalAlignment = Alignment.CenterHorizontally

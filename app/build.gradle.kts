@@ -59,4 +59,6 @@ dependencies {
     // Para sa mga icons (history, more, atbp.)
     implementation("androidx.compose.material:material-icons-extended")
 
+    // Para mashow yung image
+    implementation("io.coil-kt:coil-compose:2.7.0")
 }

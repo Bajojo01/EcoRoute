@@ -23,3 +23,5 @@ val HeaderText = Color(0xFFFFFFFF)        // puti
 val AuthBackground = Color(0xFFFFFFFF)    // background
 val AuthGreen = Color(0xFF5B8C5A)         // green na text, border, at button
 val LogoPlaceholder = Color(0xFFD9D9D9)   // gray na bilog ng logo
+
+val PageBackground = Color(0xFFFFFFF0)   // cream na background ng main pages
