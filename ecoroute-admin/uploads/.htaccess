@@ -1,0 +1,6 @@
+# Uploaded proof photos must never run as code
+php_flag engine off
+RemoveHandler .php .phtml
+<FilesMatch "\.(php|phtml|phar)$">
+    Require all denied
+</FilesMatch>
