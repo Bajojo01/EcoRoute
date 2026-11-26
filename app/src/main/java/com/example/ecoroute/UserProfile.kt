@@ -36,9 +36,6 @@ object UserProfile {
     var age by mutableStateOf("")
     var gender by mutableStateOf("")
 
-    // Dark mode switch (only the switch moves, the app colors don't change yet)
-    var darkMode by mutableStateOf(false)
-
     // loads this user's row from user_tbl
     suspend fun load() {
         try {

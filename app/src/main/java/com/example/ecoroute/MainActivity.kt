@@ -173,8 +173,25 @@ class MainActivity : ComponentActivity() {
                             // ---------- More ----------
                             composable(Screen.More.route) {
                                 MoreScreen(
-                                    onMyAccountClick = { navController.navigate(Routes.MORE_ACCOUNT) }
+                                    onMyAccountClick = { navController.navigate(Routes.MORE_ACCOUNT) },
+                                    onAboutClick = { navController.navigate(Routes.MORE_ABOUT) },
+                                    onTermsClick = { navController.navigate(Routes.MORE_TERMS) },
+                                    onPrivacyClick = { navController.navigate(Routes.MORE_PRIVACY) }
                                 )
+                            }
+
+// each page uses the same InfoScreen, only the title and text are different
+                            composable(Routes.MORE_ABOUT) {
+                                InfoScreen(title = "About EcoRoute", sections = aboutSections,
+                                    onBack = { navController.popBackStack() })     // back arrow goes to More
+                            }
+                            composable(Routes.MORE_TERMS) {
+                                InfoScreen(title = "Terms and Conditions", sections = termsSections,
+                                    onBack = { navController.popBackStack() })
+                            }
+                            composable(Routes.MORE_PRIVACY) {
+                                InfoScreen(title = "Privacy Statements", sections = privacySections,
+                                    onBack = { navController.popBackStack() })
                             }
 
 // ---------- My account ----------

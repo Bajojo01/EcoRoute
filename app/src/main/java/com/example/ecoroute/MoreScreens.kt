@@ -62,38 +62,19 @@ fun MenuRow(label: String, onClick: () -> Unit) {
 
 // =============== PAGE 1: More ===============
 @Composable
-fun MoreScreen(onMyAccountClick: () -> Unit) {
+fun MoreScreen(
+    onMyAccountClick: () -> Unit,
+    onAboutClick: () -> Unit,
+    onTermsClick: () -> Unit,
+    onPrivacyClick: () -> Unit
+) {
     Column(modifier = Modifier.fillMaxSize().background(PageBackground)) {
         AppHeader(title = "More")
         Spacer(modifier = Modifier.height(8.dp))
-
         MenuRow(label = "My Account", onClick = onMyAccountClick)
-        MenuRow(label = "About EcoRoute") { /* TODO: wala pang design */ }
-        MenuRow(label = "Terms and Conditions") { /* TODO: wala pang design */ }
-        MenuRow(label = "Privacy Statements") { /* TODO: wala pang design */ }
-
-        // Dark mode switch
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Dark mode",
-                color = AuthGreen,
-                fontSize = 12.sp,
-                modifier = Modifier.weight(1f)
-            )
-            Switch(
-                checked = UserProfile.darkMode,
-                onCheckedChange = { UserProfile.darkMode = it },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
-                    checkedTrackColor = AuthGreen
-                )
-            )
-        }
+        MenuRow(label = "About EcoRoute", onClick = onAboutClick)
+        MenuRow(label = "Terms and Conditions", onClick = onTermsClick)
+        MenuRow(label = "Privacy Statements", onClick = onPrivacyClick)
     }
 }
 

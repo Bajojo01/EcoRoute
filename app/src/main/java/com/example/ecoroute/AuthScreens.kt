@@ -37,6 +37,9 @@ import com.example.ecoroute.ui.theme.AuthGreen
 import com.example.ecoroute.ui.theme.LogoPlaceholder
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.ui.platform.LocalContext
 
 // LOG IN
 @Composable
@@ -49,6 +52,8 @@ fun LoginScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showError by remember { mutableStateOf(false) }   // kapag true = lalabas yung popup
+    val context = LocalContext.current
+    var rememberMe by remember { mutableStateOf(AppSettings.isRememberMe(context)) }
 
     Column(
         modifier = Modifier
@@ -99,14 +104,25 @@ fun LoginScreen(
             )
 
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "Forgot password?",
-                color = AuthGreen,
-                fontSize = 12.sp,
+            Row(
                 modifier = Modifier
                     .align(Alignment.End)
-                    .clickable { /* TODO: forgot password page */ }
-            )
+                    .clickable {
+                        rememberMe = !rememberMe
+                        AppSettings.setRememberMe(context, rememberMe)
+                    },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = rememberMe,
+                    onCheckedChange = {
+                        rememberMe = it
+                        AppSettings.setRememberMe(context, it)
+                    },
+                    colors = CheckboxDefaults.colors(checkedColor = AuthGreen, uncheckedColor = AuthGreen)
+                )
+                Text(text = "Remember me", color = AuthGreen, fontSize = 12.sp)
+            }
         }
 
         // yubng linya sa pagitan

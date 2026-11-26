@@ -44,4 +44,7 @@ object Routes {
     const val MORE_ACCOUNT = "more/account"
     const val MORE_PERSONAL = "more/personal"
     const val MORE_PASSWORD = "more/password"
+    const val MORE_ABOUT = "more/about"
+    const val MORE_TERMS = "more/terms"
+    const val MORE_PRIVACY = "more/privacy"
 }
