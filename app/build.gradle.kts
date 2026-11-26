@@ -67,4 +67,9 @@ dependencies {
 
     // Para mashow yung image
     implementation("io.coil-kt:coil-compose:2.7.0")
+
+    // openstreetmap map view (no api key needed)
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
+    // supabase storage
+    implementation("io.github.jan-tennert.supabase:storage-kt")
 }

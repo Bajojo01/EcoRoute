@@ -39,42 +39,111 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.ecoroute.ui.theme.AuthGreen
 import com.example.ecoroute.ui.theme.PageBackground
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import java.io.File
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 
-// Listahan ng waste category
+// static list shown in the dropdown
 private val wasteCategories = listOf(
-    "Plastic", "Paper", "Glass", "Metal", "Organic", "Electronic", "Other"
+    "Plastic", "Paper", "Glass", "Metal", "Organic", "Electronic",
+    "Hazardous", "Construction debris", "Mixed waste", "Other"
 )
 
 @Composable
-fun ReportScreen(onGoToHistory: () -> Unit) {
+fun ReportScreen(onSubmitted: (Int) -> Unit) {
 
-    // Mga tinype / pinili ng user
-    var imageUri by remember { mutableStateOf<Uri?>(null) }
+    val context = LocalContext.current
+
+    // rememberSaveable keeps the photo if the screen rotates while the camera is open
+    var imageUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var cameraUri by rememberSaveable { mutableStateOf<Uri?>(null) } // file the camera saves into
     var category by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
+    var latitude by remember { mutableStateOf<Double?>(null) }   // set by the map
+    var longitude by remember { mutableStateOf<Double?>(null) }  // set by the map
     var volume by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
 
+    var showMap by remember { mutableStateOf(false) }
+    var hasLocationPermission by remember { mutableStateOf(false) }
+
     // Alin sa mga popup ang nakabukas
     var showReview by remember { mutableStateOf(false) }
-    var showSubmitted by remember { mutableStateOf(false) }
     var showMissing by remember { mutableStateOf(false) }
     var showDiscard by remember { mutableStateOf(false) }
+
+    val scope = rememberCoroutineScope()
+    var isSubmitting by remember { mutableStateOf(false) }       // true while uploading
+    var showSubmitFailed by remember { mutableStateOf(false) }
 
     // Burahin lahat
     fun clearForm() {
         imageUri = null
         category = ""
         location = ""
+        latitude = null
+        longitude = null
         volume = ""
         notes = ""
     }
 
-    // Pang-bukas ng gallery
-    val photoPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) imageUri = uri
+    // opens the phone's camera app and saves the photo into cameraUri
+    // there is no gallery picker anymore, so only a fresh photo can be used
+    val cameraLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { success ->
+        // success is false if the user backed out of the camera
+        if (success) imageUri = cameraUri
+    }
+    // asks for location permission, then opens the map whatever the answer is
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        hasLocationPermission = results.values.any { it }
+        showMap = true   // if denied, the user can still move the map by hand
+    }
+
+    // opens the map right away if permission is already given, otherwise asks first
+    fun openMap() {
+        val alreadyGranted =
+            ContextCompat.checkSelfPermission(
+                context, Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED ||
+                    ContextCompat.checkSelfPermission(
+                        context, Manifest.permission.ACCESS_COARSE_LOCATION
+                    ) == PackageManager.PERMISSION_GRANTED
+        if (alreadyGranted) {
+            hasLocationPermission = true
+            showMap = true
+        } else {
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
+
+    // makes an empty temp file for the photo, then launches the camera
+    fun openCamera() {
+        val photoFolder = File(context.cacheDir, "reportPhotos").apply { mkdirs() }
+        val photoFile = File.createTempFile("report_", ".jpg", photoFolder)
+        // FileProvider lets the camera app write into our private file
+        val uri = FileProvider.getUriForFile(
+            context, "${context.packageName}.fileprovider", photoFile
+        )
+        cameraUri = uri
+        cameraLauncher.launch(uri)
     }
 
     Column(modifier = Modifier.fillMaxSize().background(PageBackground)) {
@@ -96,15 +165,11 @@ fun ReportScreen(onGoToHistory: () -> Unit) {
                     .height(160.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(AuthGreen)
-                    .clickable {
-                        photoPicker.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
-                    },
-                contentAlignment = Alignment.Center
-            ) {
+                    .clickable { openCamera() },
+                    contentAlignment = Alignment.Center
+                ) {
                 if (imageUri == null) {
-                    Text(text = "PHOTO", color = PageBackground, fontSize = 12.sp)
+                    Text(text = "Tap to take a photo", color = PageBackground, fontSize = 12.sp)
                 } else {
                     AsyncImage(
                         model = imageUri,
@@ -120,22 +185,28 @@ fun ReportScreen(onGoToHistory: () -> Unit) {
                 label = "Waste category",
                 value = category,
                 options = wasteCategories,
-                onSelect = { category = it }
+                onValueChange = { category = it }
             )
 
             Spacer(modifier = Modifier.height(12.dp))
-            ReportTextField(
-                label = "Location",
-                value = location,
-                onValueChange = { location = it },
-                trailingIcon = {
-                    Icon(
-                        imageVector = Icons.Outlined.LocationOn,
-                        contentDescription = "Location",
-                        tint = AuthGreen
-                    )
-                }
-            )
+            Box {
+                ReportTextField(
+                    label = "Location",
+                    value = location,
+                    onValueChange = {},          // can't be typed, only set by the map
+                    readOnly = true,
+                    placeholder = "Tap to pick on the map",
+                    trailingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.LocationOn,
+                            contentDescription = "Location",
+                            tint = AuthGreen
+                        )
+                    }
+                )
+                // invisible layer on top, so tapping anywhere on the field opens the map
+                Box(modifier = Modifier.matchParentSize().clickable { openMap() })
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
             ReportTextField(
@@ -159,7 +230,8 @@ fun ReportScreen(onGoToHistory: () -> Unit) {
             GreenButton(text = "Submit report") {
                 // Kulang kung may blangko (maliban sa notes)
                 val missing = imageUri == null || category.isBlank() ||
-                        location.isBlank() || volume.isBlank()
+                        location.isBlank() || volume.isBlank() ||
+                        latitude == null || longitude == null
                 if (missing) showMissing = true else showReview = true
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -187,38 +259,58 @@ fun ReportScreen(onGoToHistory: () -> Unit) {
             category = category,
             volume = volume,
             location = location,
+            isSubmitting = isSubmitting,
             onSubmit = {
-                // database
-                ReportRepository.addReport(
-                    imageUri = imageUri?.toString(),
-                    category = category,
-                    volume = volume,
-                    location = location,
-                    notes = notes
-                )
-                showReview = false
-                showSubmitted = true
+                val photo = imageUri
+                if (photo != null && !isSubmitting) {
+                    isSubmitting = true
+                    scope.launch {
+                        // saves the report and returns its id (null if it failed)
+                        val newReportId = ReportRepository.submitReport(
+                            context = context,
+                            photoUri = photo,
+                            category = category,
+                            volume = volume,
+                            location = location,
+                            notes = notes,
+                            latitude = latitude ?: 0.0,
+                            longitude = longitude ?: 0.0
+                        )
+                        isSubmitting = false
+                        showReview = false
+                        if (newReportId != null) {
+                            clearForm()                // empty the form
+                            onSubmitted(newReportId)   // go to history and open this report
+                        } else {
+                            showSubmitFailed = true
+                        }
+                    }
+                }
             },
             onEdit = { showReview = false }
         )
     }
 
-    if (showSubmitted) {
-        SubmittedDialog(
-            onGoToHistory = {
-                clearForm()
-                showSubmitted = false
-                onGoToHistory()
+    if (showSubmitFailed) {
+        AuthErrorDialog(title = "Submit failed, try again") { showSubmitFailed = false }
+    }
+
+    // map popup: when confirmed, the address and coordinates fill the form
+    if (showMap) {
+        MapPickerDialog(
+            hasLocationPermission = hasLocationPermission,
+            onConfirm = { lat, lon, address ->
+                latitude = lat
+                longitude = lon
+                location = address
+                showMap = false
             },
-            onNewReport = {
-                clearForm()
-                showSubmitted = false
-            }
+            onCancel = { showMap = false }
         )
     }
 }
 
-// Text field na may label sa taas
+// text field with a label on top, typed text is black
 @Composable
 fun ReportTextField(
     label: String,
@@ -226,6 +318,8 @@ fun ReportTextField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     singleLine: Boolean = true,
+    readOnly: Boolean = false, // true = user can't type (used by location)
+    placeholder: String = "",  // gray hint when the field is empty
     trailingIcon: (@Composable () -> Unit)? = null
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -235,10 +329,14 @@ fun ReportTextField(
             value = value,
             onValueChange = onValueChange,
             singleLine = singleLine,
+            readOnly = readOnly,
+            placeholder = { if (placeholder.isNotEmpty()) Text(placeholder) },
             modifier = modifier.fillMaxWidth(),
             shape = RoundedCornerShape(8.dp),
             trailingIcon = trailingIcon,
             colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Color.Black,
+                unfocusedTextColor = Color.Black,
                 focusedBorderColor = AuthGreen,
                 unfocusedBorderColor = AuthGreen,
                 cursorColor = AuthGreen
@@ -248,12 +346,13 @@ fun ReportTextField(
 }
 
 // dropdown
+// category field: the user can type, or tap the arrow to pick from the list
 @Composable
 fun CategoryField(
     label: String,
     value: String,
     options: List<String>,
-    onSelect: (String) -> Unit
+    onValueChange: (String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -264,23 +363,29 @@ fun CategoryField(
         Box {
             OutlinedTextField(
                 value = value,
-                onValueChange = {},
-                readOnly = true,          // hindi tina-type, pinipili lang
+                onValueChange = onValueChange,   // typing is allowed
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(8.dp),
+                // the arrow opens the dropdown, the rest of the field stays typeable
+                trailingIcon = {
+                    IconButton(onClick = { expanded = true }) {
+                        Icon(
+                            imageVector = Icons.Filled.ArrowDropDown,
+                            contentDescription = "Show categories",
+                            tint = AuthGreen
+                        )
+                    }
+                },
                 colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.Black,     // typed text is black
+                    unfocusedTextColor = Color.Black,
                     focusedBorderColor = AuthGreen,
                     unfocusedBorderColor = AuthGreen,
                     cursorColor = AuthGreen
                 )
             )
 
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable { expanded = true }
-            )
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false }
@@ -289,7 +394,7 @@ fun CategoryField(
                     DropdownMenuItem(
                         text = { Text(option) },
                         onClick = {
-                            onSelect(option)
+                            onValueChange(option)   // fills the field with the picked value
                             expanded = false
                         }
                     )
@@ -298,3 +403,5 @@ fun CategoryField(
         }
     }
 }
+
+

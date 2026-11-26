@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.ecoroute.ui.theme.AuthBackground
 import com.example.ecoroute.ui.theme.AuthGreen
+import androidx.compose.ui.graphics.vector.ImageVector
 
 // Text field na may maliit na label
 @Composable
@@ -41,7 +42,8 @@ fun AuthTextField(
     value: String,                       // yung tinytype
     onValueChange: (String) -> Unit,     //
     isPassword: Boolean = false,         // true = tuldok yung makikita
-    keyboardType: KeyboardType = KeyboardType.Text
+    keyboardType: KeyboardType = KeyboardType.Text,
+    readOnly: Boolean = false            // true = shown but can't be editedoardType.Text
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(text = label, color = AuthGreen, fontSize = 12.sp)
@@ -50,6 +52,7 @@ fun AuthTextField(
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
+            readOnly = readOnly,
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(8.dp),   // roundness nung box
@@ -59,6 +62,8 @@ fun AuthTextField(
                 keyboardType = if (isPassword) KeyboardType.Password else keyboardType
             ),
             colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Color.Black,// typed text is black
+                unfocusedTextColor = Color.Black,
                 focusedBorderColor = AuthGreen,
                 unfocusedBorderColor = AuthGreen,
                 cursorColor = AuthGreen
@@ -82,9 +87,14 @@ fun GreenButton(text: String, onClick: () -> Unit) {
     }
 }
 
-// Popup na "Log in failed"
+// error popup. icon and color can be changed (used for "wrong password")
 @Composable
-fun AuthErrorDialog(title: String, onTryAgain: () -> Unit) {
+fun AuthErrorDialog(
+    title: String,
+    icon: ImageVector = Icons.Filled.PriorityHigh,
+    accentColor: Color = AuthGreen,
+    onTryAgain: () -> Unit
+) {
     Dialog(onDismissRequest = onTryAgain) {
         Column(
             modifier = Modifier
@@ -94,15 +104,15 @@ fun AuthErrorDialog(title: String, onTryAgain: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // yung green na bilog na may "!"
+            // colored circle with the icon
             Box(
                 modifier = Modifier
                     .size(28.dp)
-                    .background(AuthGreen, CircleShape),
+                    .background(accentColor, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Filled.PriorityHigh,
+                    imageVector = icon,
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(18.dp)
@@ -111,7 +121,7 @@ fun AuthErrorDialog(title: String, onTryAgain: () -> Unit) {
 
             Text(
                 text = title,
-                color = AuthGreen,
+                color = accentColor,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold
             )

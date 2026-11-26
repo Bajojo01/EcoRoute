@@ -29,9 +29,12 @@ class AuthViewModel : ViewModel() {
         private set
     var errorMessage by mutableStateOf<String?>(null)
         private set
+    var wrongCredentials by mutableStateOf(false)
+        private set
 
     fun clearError() {
         errorMessage = null
+        wrongCredentials = false
     }
     fun logIn(
         identifier: String,
@@ -59,7 +62,13 @@ class AuthViewModel : ViewModel() {
                 }
                 onSuccess()
             } catch (e: Exception) {
-                errorMessage = e.message ?: "Log in failed"
+                // supabase says "Invalid login credentials" for a wrong password or email,
+                // and our username lookup throws the same message for an unknown username
+                if (e.message?.contains("invalid login credentials", ignoreCase = true) == true) {
+                    wrongCredentials = true
+                } else {
+                    errorMessage = e.message ?: "Log in failed"
+                }
             }
             isLoading = false
         }
@@ -93,7 +102,13 @@ class AuthViewModel : ViewModel() {
 
                 onSuccess()
             } catch (e: Exception) {
-                errorMessage = e.message ?: "Sign up failed"
+                // supabase says "Invalid login credentials" for a wrong password or email,
+                // and our username lookup throws the same message for an unknown username
+                if (e.message?.contains("invalid login credentials", ignoreCase = true) == true) {
+                    wrongCredentials = true
+                } else {
+                    errorMessage = e.message ?: "Log in failed"
+                }
             }
             isLoading = false
         }

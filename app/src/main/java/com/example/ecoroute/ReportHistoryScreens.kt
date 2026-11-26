@@ -38,6 +38,7 @@ import com.example.ecoroute.ui.theme.PageBackground
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.runtime.LaunchedEffect
 
 // Gawing mababasang petsa ang numero (hal. "Nov 23, 2026, 3:45 PM")
 fun formatDateTime(millis: Long): String =
@@ -68,6 +69,9 @@ fun ReportPhoto(uri: String?, modifier: Modifier = Modifier) {
 // =============== PAGE 1: Report history (6 na card) ===============
 @Composable
 fun ReportHistoryScreen(onCategoryClick: (String) -> Unit) {
+    // loads this user's reports from supabase every time the page opens
+    LaunchedEffect(Unit) { ReportRepository.loadReports() }
+
     // Listahan ng 6 na card: (key, pangalan, status)
     val cards = listOf(
         Triple("all", "All reports", null),

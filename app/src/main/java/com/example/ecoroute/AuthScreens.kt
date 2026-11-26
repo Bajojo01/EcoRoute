@@ -35,6 +35,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ecoroute.ui.theme.AuthBackground
 import com.example.ecoroute.ui.theme.AuthGreen
 import com.example.ecoroute.ui.theme.LogoPlaceholder
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.ui.graphics.Color
 
 // LOG IN
 @Composable
@@ -140,6 +142,14 @@ fun LoginScreen(
         }
     }
 
+    // wrong username/password gets its own red X popup, other errors keep the "!" popup
+    if (viewModel.wrongCredentials) {
+        AuthErrorDialog(
+            title = "Wrong username or password",
+            icon = Icons.Filled.Close,
+            accentColor = Color(0xFFC62828)
+        ) { viewModel.clearError() }
+    }
     // lalabas yung popup kapag showError = true
     val serverError = viewModel.errorMessage
     if (showError || serverError != null) {
@@ -212,13 +222,13 @@ fun SignUpScreen(
         ) {
             AuthTextField(label = "Username", value = username, onValueChange = { username = it })
             Spacer(modifier = Modifier.height(12.dp))
-            Spacer(modifier = Modifier.height(12.dp))
             AuthTextField(
                 label = "Email",
                 value = email,
                 onValueChange = { email = it },
                 keyboardType = KeyboardType.Email
             )
+            Spacer(modifier = Modifier.height(12.dp))
             AuthTextField(
                 label = "Phone number",
                 value = phoneNumber,

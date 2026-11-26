@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ecoroute.ui.theme.AuthGreen
 import com.example.ecoroute.ui.theme.PageBackground
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 
 // Isang linya sa listahan: pangalan sa kaliwa, ">" sa kanan, may linya sa ilalim
 @Composable
@@ -65,10 +67,10 @@ fun MoreScreen(onMyAccountClick: () -> Unit) {
         AppHeader(title = "More")
         Spacer(modifier = Modifier.height(8.dp))
 
-        MenuRow(label = "My account", onClick = onMyAccountClick)
+        MenuRow(label = "My Account", onClick = onMyAccountClick)
         MenuRow(label = "About EcoRoute") { /* TODO: wala pang design */ }
         MenuRow(label = "Terms and Conditions") { /* TODO: wala pang design */ }
-        MenuRow(label = "Privacy statements") { /* TODO: wala pang design */ }
+        MenuRow(label = "Privacy Statements") { /* TODO: wala pang design */ }
 
         // Dark mode switch
         Row(
@@ -100,12 +102,16 @@ fun MoreScreen(onMyAccountClick: () -> Unit) {
 fun MyAccountScreen(
     onBack: () -> Unit,
     onPersonalDetailsClick: () -> Unit,
-    onChangePasswordClick: () -> Unit,
     onLogout: () -> Unit,
     onDeleteAccount: () -> Unit
 ) {
+    val context = LocalContext.current
     var showLogout by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
+    // load the profile from the database when the page opens
+    LaunchedEffect(Unit) { UserProfile.load() }
+    // saved on the phone: on = stay logged in after the app is closed
+    var rememberMe by remember { mutableStateOf(AppSettings.isRememberMe(context)) }
 
     Column(modifier = Modifier.fillMaxSize().background(PageBackground)) {
         AppHeader(title = "My account", onBack = onBack)
@@ -120,7 +126,7 @@ fun MyAccountScreen(
                     .padding(16.dp)
             ) {
                 Text(
-                    text = UserProfile.fullName,
+                    text = UserProfile.username,
                     color = AuthGreen,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
@@ -134,7 +140,31 @@ fun MyAccountScreen(
             }
 
             MenuRow(label = "Personal details", onClick = onPersonalDetailsClick)
-            MenuRow(label = "Change password", onClick = onChangePasswordClick)
+            // remember me switch
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Remember me",
+                    color = AuthGreen,
+                    fontSize = 12.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(
+                    checked = rememberMe,
+                    onCheckedChange = {
+                        rememberMe = it
+                        AppSettings.setRememberMe(context, it)   // save the choice
+                    },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = AuthGreen
+                    )
+                )
+            }
         }
 
         // Mga button sa baba
@@ -172,28 +202,44 @@ fun MyAccountScreen(
     }
 }
 
+// static list for the gender dropdown (the user can also type their own)
+private val genderOptions = listOf("Male", "Female", "Non-binary", "Prefer not to say")
+
 // =============== PAGE 3: Personal details ===============
 @Composable
 fun PersonalDetailsScreen(onBack: () -> Unit) {
-    // Kopya ng kasalukuyang impormasyon. Ito ang ine-edit ng user.
-    var fullName by remember { mutableStateOf(UserProfile.fullName) }
-    var email by remember { mutableStateOf(UserProfile.email) }
+    val scope = rememberCoroutineScope()
+
+    // copies of the saved info, these are what the user edits (email is locked)
+    var username by remember { mutableStateOf(UserProfile.username) }
     var phone by remember { mutableStateOf(UserProfile.phone) }
     var age by remember { mutableStateOf(UserProfile.age) }
+    var gender by remember { mutableStateOf(UserProfile.gender) }
 
+    var isSaving by remember { mutableStateOf(false) }           // true while saving
     var showDiscard by remember { mutableStateOf(false) }
     var showSaved by remember { mutableStateOf(false) }
     var showMissing by remember { mutableStateOf(false) }
+    var saveError by remember { mutableStateOf<String?>(null) }  // message from the database
 
-    // May binago ba ang user?
-    val hasChanges = fullName != UserProfile.fullName || email != UserProfile.email ||
-            phone != UserProfile.phone || age != UserProfile.age
+    // refresh from the database when the page opens, then fill the fields
+    LaunchedEffect(Unit) {
+        UserProfile.load()
+        username = UserProfile.username
+        phone = UserProfile.phone
+        age = UserProfile.age
+        gender = UserProfile.gender
+    }
 
-    // Kapag pinindot ang back: kung may binago, magtanong muna
+    // did the user change anything?
+    val hasChanges = username != UserProfile.username || phone != UserProfile.phone ||
+            age != UserProfile.age || gender != UserProfile.gender
+
+    // back button: if something changed, ask first
     val handleBack: () -> Unit = {
         if (hasChanges) showDiscard = true else onBack()
     }
-    BackHandler(onBack = handleBack)   // para gumana rin ang back button ng phone
+    BackHandler(onBack = handleBack)   // also works with the phone's back button
 
     Column(modifier = Modifier.fillMaxSize().background(PageBackground)) {
         AppHeader(title = "Personal details", onBack = handleBack)
@@ -204,44 +250,62 @@ fun PersonalDetailsScreen(onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(20.dp)
         ) {
-            AuthTextField(label = "Full name", value = fullName, onValueChange = { fullName = it })
-            Spacer(modifier = Modifier.height(12.dp))
             AuthTextField(
-                label = "Email",
-                value = email,
-                onValueChange = { email = it },
-                keyboardType = KeyboardType.Email
+                label = "Username",
+                value = username,
+                onValueChange = { username = it.take(50) }   // database limit is 50
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            // email is shown but locked (it is tied to the login)
+            AuthTextField(
+                label = "Email (cannot be changed here)",
+                value = UserProfile.email,
+                onValueChange = {},
+                keyboardType = KeyboardType.Email,
+                readOnly = true
             )
             Spacer(modifier = Modifier.height(12.dp))
             AuthTextField(
                 label = "Phone number",
                 value = phone,
-                onValueChange = { phone = it },
+                onValueChange = { phone = it.take(20) },     // database limit is 20
                 keyboardType = KeyboardType.Phone
             )
             Spacer(modifier = Modifier.height(12.dp))
-            // Maliit lang ang Age (40% ng lapad)
+            // small Age box (40% of the width), digits only, max 2 digits (database allows 0-99)
             Box(modifier = Modifier.fillMaxWidth(0.4f)) {
                 AuthTextField(
                     label = "Age",
                     value = age,
-                    onValueChange = { age = it.filter { c -> c.isDigit() } },
+                    onValueChange = { age = it.filter { c -> c.isDigit() }.take(2) },
                     keyboardType = KeyboardType.Number
                 )
             }
+            Spacer(modifier = Modifier.height(12.dp))
+            // type your own or tap the arrow to pick
+            CategoryField(
+                label = "Gender",
+                value = gender,
+                options = genderOptions,
+                onValueChange = { gender = it.take(50) }
+            )
         }
 
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-            GreenButton(text = "Save changes") {
-                if (fullName.isBlank() || email.isBlank()) {
+            GreenButton(text = if (isSaving) "Saving..." else "Save changes") {
+                // username and phone number are required by the database
+                if (username.isBlank() || phone.isBlank()) {
                     showMissing = true
-                } else {
-                    // I-save ang bagong impormasyon
-                    UserProfile.fullName = fullName.trim()
-                    UserProfile.email = email.trim()
-                    UserProfile.phone = phone.trim()
-                    UserProfile.age = age.trim()
-                    showSaved = true
+                } else if (!isSaving) {
+                    isSaving = true
+                    scope.launch {
+                        // writes the changes to user_tbl in supabase
+                        val error = UserProfile.save(
+                            username.trim(), phone.trim(), age.trim(), gender.trim()
+                        )
+                        isSaving = false
+                        if (error == null) showSaved = true else saveError = error
+                    }
                 }
             }
         }
@@ -250,99 +314,13 @@ fun PersonalDetailsScreen(onBack: () -> Unit) {
     if (showMissing) {
         MissingInfoDialog(onBack = { showMissing = false })
     }
+    // shows the database error (for example "Username is already taken")
+    saveError?.let { message ->
+        AuthErrorDialog(title = message) { saveError = null }
+    }
     if (showSaved) {
         SuccessDialog(title = "Changes saved") {
             showSaved = false
-            onBack()
-        }
-    }
-    if (showDiscard) {
-        ConfirmDialog(
-            title = "Discard Changes?",
-            primaryText = "Keep editing",
-            secondaryText = "Discard",
-            onPrimary = { showDiscard = false },
-            onSecondary = {
-                showDiscard = false
-                onBack()
-            }
-        )
-    }
-}
-
-// =============== PAGE 4: Change password ===============
-@Composable
-fun ChangePasswordScreen(onBack: () -> Unit) {
-    var currentPassword by remember { mutableStateOf("") }
-    var newPassword by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
-
-    var showDiscard by remember { mutableStateOf(false) }
-    var showUpdated by remember { mutableStateOf(false) }
-    // Kapag may laman, lalabas ang error popup na may ganitong title
-    var errorTitle by remember { mutableStateOf<String?>(null) }
-
-    val hasChanges = currentPassword.isNotEmpty() || newPassword.isNotEmpty() ||
-            confirmPassword.isNotEmpty()
-
-    val handleBack: () -> Unit = {
-        if (hasChanges) showDiscard = true else onBack()
-    }
-    BackHandler(onBack = handleBack)
-
-    Column(modifier = Modifier.fillMaxSize().background(PageBackground)) {
-        AppHeader(title = "Change password", onBack = handleBack)
-
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp)
-        ) {
-            AuthTextField(
-                label = "Current password",
-                value = currentPassword,
-                onValueChange = { currentPassword = it },
-                isPassword = true
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            AuthTextField(
-                label = "New password",
-                value = newPassword,
-                onValueChange = { newPassword = it },
-                isPassword = true
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            AuthTextField(
-                label = "Confirm new password",
-                value = confirmPassword,
-                onValueChange = { confirmPassword = it },
-                isPassword = true
-            )
-        }
-
-        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-            GreenButton(text = "Change password") {
-                if (currentPassword.isBlank() || newPassword.isBlank() || confirmPassword.isBlank()) {
-                    errorTitle = "Missing information"
-                } else if (newPassword.length < 6) {
-                    errorTitle = "Password is too short"
-                } else if (newPassword != confirmPassword) {
-                    errorTitle = "Passwords don't match"
-                } else {
-                    // DITO ilalagay mamaya ang totoong pagpalit ng password (Firebase)
-                    showUpdated = true
-                }
-            }
-        }
-    }
-
-    errorTitle?.let { title ->
-        AuthErrorDialog(title = title) { errorTitle = null }
-    }
-    if (showUpdated) {
-        SuccessDialog(title = "Password updated") {
-            showUpdated = false
             onBack()
         }
     }

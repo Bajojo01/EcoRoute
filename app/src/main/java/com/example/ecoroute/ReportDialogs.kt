@@ -128,6 +128,7 @@ fun ReviewSheet(
     category: String,
     volume: String,
     location: String,
+    isSubmitting: Boolean = false,   // true while the report is uploading
     onSubmit: () -> Unit,
     onEdit: () -> Unit
 ) {
@@ -156,7 +157,10 @@ fun ReviewSheet(
             ReviewRow(label = "Location", value = location)
 
             Spacer(modifier = Modifier.height(24.dp))
-            GreenButton(text = "Submit report", onClick = onSubmit)
+            GreenButton(
+                text = if (isSubmitting) "Submitting..." else "Submit report",
+                onClick = onSubmit
+            )
             Spacer(modifier = Modifier.height(8.dp))
             OutlineGreenButton(text = "Edit", onClick = onEdit)
         }
