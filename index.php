@@ -88,6 +88,7 @@ $maxVolume   = max(1, ...array_map(fn($row) => (int) $row['total'], $dashboard['
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="admin.css">
 </head>
+
 <body>
 <div class="app">
     <aside class="sidebar">
@@ -99,6 +100,7 @@ $maxVolume   = max(1, ...array_map(fn($row) => (int) $row['total'], $dashboard['
             <nav class="nav" aria-label="Main">
                 <a class="nav-link is-active" href="index.php">Dashboard</a>
                 <a class="nav-link" href="adminLogs.php">Admin logs</a>
+                <a class="nav-link" href="admins.php">Admins</a>
             </nav>
         </div>
         <div class="sidebar-user">
@@ -192,21 +194,28 @@ $maxVolume   = max(1, ...array_map(fn($row) => (int) $row['total'], $dashboard['
 
         <h2 class="section-title">Reports</h2>
 
+        <nav class="status-tabs" aria-label="Filter by status">
+            <a class="status-tab <?= $filterStatus === '' ? 'is-active' : '' ?>"
+            href="<?= escapeHtml(buildPageUrl(['status' => '', 'search' => $searchText], 1)) ?>">
+                All <span class="status-tab-count"><?= $totalReports ?></span>
+            </a>
+            <?php foreach (REPORT_STATUSES as $statusName): ?>
+                <a class="status-tab status-<?= escapeHtml(statusSlug($statusName)) ?> <?= $filterStatus === $statusName ? 'is-active' : '' ?>"
+                href="<?= escapeHtml(buildPageUrl(['status' => $statusName, 'search' => $searchText], 1)) ?>">
+                    <span class="dot"></span>
+                    <?= escapeHtml($statusName) ?>
+                    <span class="status-tab-count"><?= (int) ($dashboard['statusCounts'][$statusName] ?? 0) ?></span>
+                </a>
+            <?php endforeach; ?>
+        </nav>
+
         <form class="filters" method="get" action="index.php">
+            <input type="hidden" name="status" value="<?= escapeHtml($filterStatus) ?>">
             <label class="field field-search">
                 <span class="field-label">Search</span>
                 <input type="search" name="search" value="<?= escapeHtml($searchText) ?>" placeholder="Report ID, category, address or reporter">
             </label>
-            <label class="field">
-                <span class="field-label">Status</span>
-                <select name="status">
-                    <option value="">All statuses</option>
-                    <?php foreach (REPORT_STATUSES as $statusName): ?>
-                        <option value="<?= escapeHtml($statusName) ?>" <?= $filterStatus === $statusName ? 'selected' : '' ?>><?= escapeHtml($statusName) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </label>
-            <button type="submit" class="btn btn-primary">Filter</button>
+            <button type="submit" class="btn btn-primary">Search</button>
             <?php if ($filterStatus !== '' || $searchText !== ''): ?>
                 <a class="btn btn-ghost" href="index.php">Reset</a>
             <?php endif; ?>
@@ -230,7 +239,7 @@ $maxVolume   = max(1, ...array_map(fn($row) => (int) $row['total'], $dashboard['
                     </thead>
                     <tbody>
                         <?php foreach ($reports as $report): ?>
-                            <tr>
+                            <tr class="row-clickable" data-href="reportReview.php?id=<?= (int) $report['report_id'] ?>">
                                 <td><a class="row-link" href="reportReview.php?id=<?= (int) $report['report_id'] ?>">#<?= (int) $report['report_id'] ?></a></td>
                                 <td><?= escapeHtml($report['category']) ?></td>
                                 <td><?= escapeHtml($report['estimated_volume']) ?></td>
@@ -262,5 +271,15 @@ $maxVolume   = max(1, ...array_map(fn($row) => (int) $row['total'], $dashboard['
         <?php endif; ?>
     </main>
 </div>
+
+<script>
+document.querySelectorAll('tr[data-href]').forEach(function (row) {
+    row.addEventListener('click', function (e) {
+        if (e.target.closest('a')) return; // the #ID link still works normally
+        window.location.href = row.dataset.href;
+    });
+});
+</script>
+
 </body>
 </html>

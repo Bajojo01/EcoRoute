@@ -35,6 +35,7 @@ $logs       = getAuditLogs($perPage, ($pageNumber - 1) * $perPage);
             <a class="brand" href="index.php">
                 <span class="brand-mark" aria-hidden="true"></span>
                 <span class="brand-name">EcoRoute</span>
+                <a class="nav-link" href="admins.php">Admins</a>
             </a>
             <nav class="nav" aria-label="Main">
                 <a class="nav-link" href="index.php">Dashboard</a>
