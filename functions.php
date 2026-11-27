@@ -403,4 +403,85 @@ function createAdmin(array $data): array
     }
 }
 
+// PAGE HELPERS (used by index.php, reportReview.php and adminLogs.php)
+
+// Safe output for HTML.
+function escapeHtml(?string $value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+}
+
+// 'Under Review' -> 'under-review' (matches the .status-* CSS classes).
+function statusSlug(string $status): string
+{
+    return strtolower(str_replace(' ', '-', trim($status)));
+}
+
+function generateCsrfToken(): string
+{
+    if (empty($_SESSION['csrfToken'])) {
+        $_SESSION['csrfToken'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrfToken'];
+}
+
+function verifyCsrfToken(?string $token): bool
+{
+    return !empty($_SESSION['csrfToken']) && hash_equals($_SESSION['csrfToken'], (string) $token);
+}
+
+/**
+ * Uploads a resolution proof photo to the Supabase "report-photos" bucket.
+ * Needs SUPABASE_URL and SUPABASE_SERVICE_KEY in your environment.
+ * Returns ['success' => bool, 'path' => ?string, 'error' => ?string].
+ */
+function uploadResolutionProof(?array $file, int $reportId): array
+{
+    if ($file === null || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        return ['success' => false, 'path' => null, 'error' => 'Resolution proof is required to resolve a report.'];
+    }
+    if ($file['error'] !== UPLOAD_ERR_OK || $file['size'] > 5 * 1024 * 1024) {
+        return ['success' => false, 'path' => null, 'error' => 'The photo could not be uploaded. Use a JPG, PNG or WebP image under 5 MB.'];
+    }
+
+    $allowedTypes = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+    $mimeType = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+    if (!isset($allowedTypes[$mimeType])) {
+        return ['success' => false, 'path' => null, 'error' => 'Only JPG, PNG or WebP images are allowed.'];
+    }
+
+    if (!isset($_ENV['SUPABASE_URL'])) db();
+    $baseUrl    = rtrim($_ENV['SUPABASE_URL'] ?? '', '/');
+    $serviceKey = $_ENV['SUPABASE_SERVICE_KEY'] ?? '';
+    if ($baseUrl === '' || $serviceKey === '') {
+        error_log('uploadResolutionProof: SUPABASE_URL or SUPABASE_SERVICE_KEY is missing.');
+        return ['success' => false, 'path' => null, 'error' => 'Photo storage is not configured.'];
+    }
+
+    $objectPath = 'resolution-proof/report-' . $reportId . '-' . bin2hex(random_bytes(8)) . '.' . $allowedTypes[$mimeType];
+
+    $curl = curl_init($baseUrl . '/storage/v1/object/report-photos/' . $objectPath);
+    curl_setopt_array($curl, [
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => file_get_contents($file['tmp_name']),
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT        => 30,
+        CURLOPT_HTTPHEADER     => [
+            'Authorization: Bearer ' . $serviceKey,
+            'apikey: ' . $serviceKey,
+            'Content-Type: ' . $mimeType,
+        ],
+    ]);
+    $response   = curl_exec($curl);
+    $statusCode = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+    curl_close($curl);
+
+    if ($statusCode < 200 || $statusCode >= 300) {
+        error_log('uploadResolutionProof: HTTP ' . $statusCode . ' ' . (string) $response);
+        return ['success' => false, 'path' => null, 'error' => 'The photo could not be uploaded. Please try again.'];
+    }
+
+    return ['success' => true, 'path' => $objectPath, 'error' => null];
+}
+
 startSecureSession();
