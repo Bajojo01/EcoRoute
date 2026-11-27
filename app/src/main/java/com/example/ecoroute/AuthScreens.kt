@@ -40,6 +40,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 
 // LOG IN
 @Composable
@@ -72,14 +74,11 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(80.dp))
 
             // placeholder na bilog para sa logo
-            Box(
-                modifier = Modifier
-                    .size(80.dp)
-                    .background(LogoPlaceholder, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(text = "Logo", fontSize = 10.sp)
-            }
+            Image(
+                painter = painterResource(id = R.drawable.logo),
+                contentDescription = "EcoRoute logo",
+                modifier = Modifier.size(80.dp)
+            )
 
             Spacer(modifier = Modifier.height(12.dp))
             Text(

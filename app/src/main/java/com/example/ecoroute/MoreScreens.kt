@@ -26,28 +26,33 @@ import com.example.ecoroute.ui.theme.AuthGreen
 import com.example.ecoroute.ui.theme.PageBackground
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
+import com.example.ecoroute.ui.theme.TextDark
 
 // Isang linya sa listahan: pangalan sa kaliwa, ">" sa kanan, may linya sa ilalim
 @Composable
-fun MenuRow(label: String, onClick: () -> Unit) {
+fun MenuRow(
+    label: String,
+    textColor: Color = AuthGreen,    // green kung walang sinabi
+    onClick: () -> Unit
+) {
     Column(modifier = Modifier.fillMaxWidth().clickable { onClick() }) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = 20.dp, vertical = 18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = label,
-                color = AuthGreen,
-                fontSize = 12.sp,
+                color = textColor,
+                fontSize = 18.sp,                 // dati 12.sp
                 modifier = Modifier.weight(1f)
             )
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
                 tint = AuthGreen,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(24.dp)   // dati 20.dp
             )
         }
         // Manipis na linya
@@ -71,10 +76,10 @@ fun MoreScreen(
     Column(modifier = Modifier.fillMaxSize().background(PageBackground)) {
         AppHeader(title = "More")
         Spacer(modifier = Modifier.height(8.dp))
-        MenuRow(label = "My Account", onClick = onMyAccountClick)
-        MenuRow(label = "About EcoRoute", onClick = onAboutClick)
-        MenuRow(label = "Terms and Conditions", onClick = onTermsClick)
-        MenuRow(label = "Privacy Statements", onClick = onPrivacyClick)
+        MenuRow(label = "My Account", textColor = TextDark, onClick = onMyAccountClick)
+        MenuRow(label = "About EcoRoute", textColor = TextDark, onClick = onAboutClick)
+        MenuRow(label = "Terms and Conditions", textColor = TextDark, onClick = onTermsClick)
+        MenuRow(label = "Privacy Statements", textColor = TextDark,onClick = onPrivacyClick)
     }
 }
 

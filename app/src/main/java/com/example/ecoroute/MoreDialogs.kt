@@ -13,7 +13,7 @@ fun SuccessDialog(title: String, onDone: () -> Unit) {
     }
 }
 
-// Popup na may tandang padamdam at 2 button.
+
 // Gagamitin sa Discard Changes?, Log out, at Delete account.
 // primary = green na button sa taas, secondary = outline na button sa baba
 @Composable

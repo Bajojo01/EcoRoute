@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.ecoroute.ui.theme.AuthGreen
 import com.example.ecoroute.ui.theme.PageBackground
+import com.example.ecoroute.ui.theme.TextDark
 
 // Buttons
 @Composable
@@ -177,6 +178,6 @@ private fun ReviewRow(label: String, value: String) {
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(text = label, color = AuthGreen, fontSize = 12.sp)
-        Text(text = value, color = AuthGreen, fontSize = 12.sp)
+        Text(text = value, color = TextDark, fontSize = 12.sp)
     }
 }

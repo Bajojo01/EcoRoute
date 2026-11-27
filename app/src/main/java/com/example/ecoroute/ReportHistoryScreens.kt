@@ -39,6 +39,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.ecoroute.ui.theme.TextDark
 
 // Gawing mababasang petsa ang numero (hal. "Nov 23, 2026, 3:45 PM")
 fun formatDateTime(millis: Long): String =
@@ -167,30 +169,37 @@ fun ReportListScreen(
 // Isang card sa listahan: photo, location, petsa, category, status
 @Composable
 private fun ReportListCard(report: Report, onClick: () -> Unit) {
-    Box(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .border(1.dp, AuthGreen, RoundedCornerShape(12.dp))
             .clickable { onClick() }
-            .padding(10.dp)
+            .padding(10.dp),
+        verticalAlignment = Alignment.Top
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ReportPhoto(uri = report.imageUri, modifier = Modifier.size(56.dp))
-            Spacer(modifier = Modifier.width(10.dp))
-            Column {
-                Text(text = report.location, color = AuthGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text(text = formatDateTime(report.submittedAt), color = AuthGreen, fontSize = 10.sp)
-                Text(text = report.category, color = AuthGreen, fontSize = 10.sp)
-            }
+        ReportPhoto(uri = report.imageUri, modifier = Modifier.size(56.dp))
+        Spacer(modifier = Modifier.width(10.dp))
+
+        // weight(1f) = kukunin nito ang natitirang espasyo, kaya hindi na
+        // aabot sa status. Kapag mahaba ang location, puputulin ng "..."
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = report.location,
+                color = TextDark,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(text = formatDateTime(report.submittedAt), color = TextDark, fontSize = 10.sp)
+            Text(text = report.category, color = TextDark, fontSize = 10.sp)
         }
-        // Status sa kanang taas
-        Text(
-            text = report.status.label,
-            color = AuthGreen,
-            fontSize = 10.sp,
-            modifier = Modifier.align(Alignment.TopEnd)
-        )
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        // Status sa kanan. Green pa rin para madaling makita.
+        Text(text = report.status.label, color = AuthGreen, fontSize = 10.sp)
     }
 }
 
@@ -272,11 +281,11 @@ private fun InfoRow(label: String, value: String) {
             .fillMaxWidth()
             .padding(vertical = 8.dp)
     ) {
-        Text(text = label, color = AuthGreen, fontSize = 11.sp)
+        Text(text = label, color = TextDark, fontSize = 11.sp)
         Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = value,
-            color = AuthGreen,
+            color = TextDark,
             fontSize = 11.sp,
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1f)

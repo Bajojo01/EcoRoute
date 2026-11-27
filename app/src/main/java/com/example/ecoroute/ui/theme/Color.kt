@@ -25,3 +25,5 @@ val AuthGreen = Color(0xFF5B8C5A)         // green na text, border, at button
 val LogoPlaceholder = Color(0xFFD9D9D9)   // gray na bilog ng logo
 
 val PageBackground = Color(0xFFFFFFF0)   // cream na background ng main pages
+
+val TextDark = Color(0xFF1F1F1F)   // halos itim, para sa mga detalye

@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ecoroute.ui.theme.AuthGreen
 import com.example.ecoroute.ui.theme.PageBackground
+import com.example.ecoroute.ui.theme.TextDark
 
 data class InfoSection(val heading: String?, val body: String)
 
@@ -40,7 +41,7 @@ fun InfoScreen(title: String, sections: List<InfoSection>, onBack: () -> Unit) {
                     Spacer(modifier = Modifier.height(6.dp))
                 }
                 // the paragraph (\n\n = blank line between paragraphs)
-                Text(text = section.body, color = AuthGreen, fontSize = 12.sp, lineHeight = 18.sp)
+                Text(text = section.body, color = TextDark, fontSize = 12.sp, lineHeight = 18.sp)
                 Spacer(modifier = Modifier.height(18.dp))    // space before the next section
             }
         }
