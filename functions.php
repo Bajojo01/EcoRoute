@@ -474,14 +474,21 @@ function uploadResolutionProof(?array $file, int $reportId): array
     ]);
     $response   = curl_exec($curl);
     $statusCode = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+    $curlError  = curl_error($curl);   // empty if curl itself worked, otherwise says why it failed
     curl_close($curl);
 
     if ($statusCode < 200 || $statusCode >= 300) {
-        error_log('uploadResolutionProof: HTTP ' . $statusCode . ' ' . (string) $response);
+        // check your PHP error log for this line if the upload fails
+        error_log('uploadResolutionProof: HTTP ' . $statusCode . ' ' . $curlError . ' ' . (string) $response);
         return ['success' => false, 'path' => null, 'error' => 'The photo could not be uploaded. Please try again.'];
     }
 
-    return ['success' => true, 'path' => $objectPath, 'error' => null];
+    // Save the FULL public link, not just the path.
+    // The Android app loads resolution_proof directly as an image URL,
+    // and getReportImageUrl() leaves full URLs unchanged, so the website works too.
+    $publicUrl = $baseUrl . '/storage/v1/object/public/report-photos/' . $objectPath;
+
+    return ['success' => true, 'path' => $publicUrl, 'error' => null];
 }
 
 startSecureSession();

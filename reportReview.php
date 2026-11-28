@@ -54,10 +54,12 @@ unset($_SESSION['flashError']);
 $justUpdated = isset($_GET['updated']);
 $history     = getReportHistory($reportId);
 
-// Optional columns: adjust these names if your table uses different ones
-$photoUrl    = getReportImageUrl($report['report_image'] ?? $report['image'] ?? $report['photo'] ?? null);
+// the Android app saves the photo link in the "img" column (full public URL)
+$photoUrl    = getReportImageUrl($report['img'] ?? null);
+// resolution_proof is filled in when an admin marks the report Resolved
 $proofUrl    = getReportImageUrl($report['resolution_proof'] ?? null);
-$reportNotes = trim((string) ($report['notes'] ?? $report['description'] ?? ''));
+// the Android app saves notes in "report_notes"
+$reportNotes = trim((string) ($report['report_notes'] ?? ''));
 $hasMap      = isset($report['latitude'], $report['longitude']) && is_numeric($report['latitude']) && is_numeric($report['longitude']);
 ?>
 <!DOCTYPE html>
