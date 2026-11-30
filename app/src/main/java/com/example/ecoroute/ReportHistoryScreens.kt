@@ -41,6 +41,10 @@ import java.util.Locale
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.ecoroute.ui.theme.TextDark
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 
 // Gawing mababasang petsa ang numero (hal. "Nov 23, 2026, 3:45 PM")
 fun formatDateTime(millis: Long): String =
@@ -48,11 +52,22 @@ fun formatDateTime(millis: Long): String =
 
 // Green na kahon para sa larawan. Kapag walang larawan, "PHOTO" ang makikita.
 @Composable
-fun ReportPhoto(uri: String?, modifier: Modifier = Modifier) {
+fun ReportPhoto(
+    uri: String?,
+    modifier: Modifier = Modifier,
+    zoomable: Boolean = false
+) {
+    var showFull by remember { mutableStateOf(false) }
+
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(AuthGreen),
+            .background(AuthGreen)
+            // Pwede lang pindutin kung may larawan at zoomable
+            .then(
+                if (zoomable && uri != null) Modifier.clickable { showFull = true }
+                else Modifier
+            ),
         contentAlignment = Alignment.Center
     ) {
         if (uri == null) {
@@ -65,6 +80,10 @@ fun ReportPhoto(uri: String?, modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxSize()
             )
         }
+    }
+
+    if (showFull && uri != null) {
+        FullScreenImageDialog(uri = uri, onDismiss = { showFull = false })
     }
 }
 
@@ -236,6 +255,7 @@ fun ReportDetailScreen(reportId: Int, onBack: () -> Unit) {
                 Spacer(modifier = Modifier.height(10.dp))
                 ReportPhoto(
                     uri = report.imageUri,
+                    zoomable = true,
                     modifier = Modifier.fillMaxWidth().height(150.dp)
                 )
 
@@ -262,6 +282,7 @@ fun ReportDetailScreen(reportId: Int, onBack: () -> Unit) {
                     Spacer(modifier = Modifier.height(4.dp))
                     ReportPhoto(
                         uri = report.resolutionImageUri,
+                        zoomable = true,
                         modifier = Modifier.fillMaxWidth().height(150.dp)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
