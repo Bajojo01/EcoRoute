@@ -180,10 +180,15 @@ private fun ReviewRow(label: String, value: String) {
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.Top
     ) {
-        Text(text = label, color = AuthGreen, fontSize = 12.sp)
+        // Tiyak na lapad ng label, kaya hindi ito madidikitan ng value
+        Text(
+            text = label,
+            color = AuthGreen,
+            fontSize = 12.sp,
+            modifier = Modifier.width(120.dp)
+        )
 
-        Spacer(modifier = Modifier.width(16.dp))
-
+        // Ang value ang kukuha ng natitirang espasyo, nakalinya sa kanan
         Text(
             text = value,
             color = TextDark,
