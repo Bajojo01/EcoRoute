@@ -30,6 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Admin log in | EcoRoute</title>
+    <link rel="icon" href="assets/logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -39,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body class="page-auth">
 <div class="auth-wrap">
     <section class="auth-aside">
-        <span class="brand-mark brand-mark-lg" aria-hidden="true"></span>
+        <img class="brand-logo brand-logo-lg" src="assets/logo.png" alt="EcoRoute logo">
         <h1 class="auth-brand">EcoRoute</h1>
         <p>Review waste reports from every barangay, track cleanups, and close them out with proof.</p>
     </section>

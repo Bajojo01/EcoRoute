@@ -66,6 +66,7 @@ $hasMap      = isset($report['latitude'], $report['longitude']) && is_numeric($r
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Report #<?= $reportId ?> | EcoRoute</title>
+    <link rel="icon" href="assets/logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -80,7 +81,7 @@ $hasMap      = isset($report['latitude'], $report['longitude']) && is_numeric($r
     <aside class="sidebar">
         <div>
             <a class="brand" href="index.php">
-                <span class="brand-mark" aria-hidden="true"></span>
+                <img class="brand-logo" src="assets/logo.png" alt="EcoRoute logo">
                 <span class="brand-name">EcoRoute</span>
                 <a class="nav-link" href="admins.php">Admins</a>
             </a>

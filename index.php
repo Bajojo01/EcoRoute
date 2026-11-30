@@ -82,6 +82,7 @@ $maxVolume   = max(1, ...array_map(fn($row) => (int) $row['total'], $dashboard['
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Dashboard | EcoRoute</title>
+    <link rel="icon" href="assets/logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -94,7 +95,7 @@ $maxVolume   = max(1, ...array_map(fn($row) => (int) $row['total'], $dashboard['
     <aside class="sidebar">
         <div>
             <a class="brand" href="index.php">
-                <span class="brand-mark" aria-hidden="true"></span>
+                <img class="brand-logo" src="assets/logo.png" alt="EcoRoute">
                 <span class="brand-name">EcoRoute</span>
             </a>
             <nav class="nav" aria-label="Main">
