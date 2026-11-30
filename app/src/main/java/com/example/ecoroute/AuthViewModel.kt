@@ -85,29 +85,53 @@ class AuthViewModel : ViewModel() {
             isLoading = true
             errorMessage = null
             try {
-                // 1. create the auth account (password gets hashed by supabase)
+                // check username first so we don't make an orphan auth account
+                val takenEmail = try {
+                    supabase.postgrest.rpc(
+                        "get_email_by_username",
+                        buildJsonObject { put("uname", username) }
+                    ).decodeAsOrNull<String>()
+                } catch (e: Exception) { null }
+                if (takenEmail != null) throw Exception("Username is already taken")
+
                 supabase.auth.signUpWith(Email) {
                     email = userEmail
                     password = userPassword
                 }
 
-                // 2. get the new account's id
                 val authId = supabase.auth.currentUserOrNull()?.id
                     ?: throw Exception("Sign up failed, please try again")
 
-                // 3. save the profile row
-                supabase.from("user_tbl").insert(
-                    NewUser(authId, username, userEmail, phoneNumber)
-                )
+                try {
+                    supabase.from("user_tbl").insert(
+                        NewUser(authId, username, userEmail, phoneNumber)
+                    )
+                } catch (e: Exception) {
+                    try { supabase.auth.signOut() } catch (_: Exception) {}
+                    throw e
+                }
 
                 onSuccess()
             } catch (e: Exception) {
-                // supabase says "Invalid login credentials" for a wrong password or email,
-                // and our username lookup throws the same message for an unknown username
-                if (e.message?.contains("invalid login credentials", ignoreCase = true) == true) {
-                    wrongCredentials = true
-                } else {
-                    errorMessage = e.message ?: "Log in failed"
+                val msg = e.message ?: ""
+                errorMessage = when {
+                    msg.contains("user_already_exists", ignoreCase = true) ||
+                            msg.contains("already registered", ignoreCase = true) ->
+                        "This email is already registered. Please log in instead."
+                    msg.contains("username is already taken", ignoreCase = true) ||
+                            msg.contains("duplicate", ignoreCase = true) ->
+                        "Username is already taken"
+                    msg.contains("weak_password", ignoreCase = true) ->
+                        "Password is too weak. Use at least 6 characters."
+                    msg.contains("email_address_invalid", ignoreCase = true) ||
+                            msg.contains("invalid email", ignoreCase = true) ->
+                        "Please enter a valid email address"
+                    msg.contains("rate limit", ignoreCase = true) ->
+                        "Too many attempts. Please try again later."
+                    msg.contains("Unable to resolve host", ignoreCase = true) ||
+                            msg.contains("timeout", ignoreCase = true) ->
+                        "No internet connection"
+                    else -> "Sign up failed, please try again"
                 }
             }
             isLoading = false

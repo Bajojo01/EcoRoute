@@ -34,6 +34,7 @@ import androidx.compose.ui.window.Dialog
 import com.example.ecoroute.ui.theme.AuthBackground
 import com.example.ecoroute.ui.theme.AuthGreen
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 
 // Text field na may maliit na label
 @Composable
@@ -123,7 +124,9 @@ fun AuthErrorDialog(
                 text = title,
                 color = accentColor,
                 fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
 
             GreenButton(text = "Try again", onClick = onTryAgain)

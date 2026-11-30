@@ -91,7 +91,9 @@ fun StatusDialog(
                 text = title,
                 color = AuthGreen,
                 fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
             buttons()
         }

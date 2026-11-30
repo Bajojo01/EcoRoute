@@ -94,6 +94,9 @@ fun MyAccountScreen(
     val context = LocalContext.current
     var showLogout by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    var isDeleting by remember { mutableStateOf(false) }
+    var deleteError by remember { mutableStateOf<String?>(null) }
     // load the profile from the database when the page opens
     LaunchedEffect(Unit) { UserProfile.load() }
     // saved on the phone: on = stay logged in after the app is closed
@@ -155,7 +158,9 @@ fun MyAccountScreen(
 
         // Mga button sa baba
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-            OutlineGreenButton(text = "Delete account") { showDelete = true }
+            OutlineGreenButton(text = if (isDeleting) "Deleting..." else "Delete account") {
+                if (!isDeleting) showDelete = true
+            }
             Spacer(modifier = Modifier.height(8.dp))
             GreenButton(text = "Logout") { showLogout = true }
         }
@@ -181,10 +186,21 @@ fun MyAccountScreen(
             secondaryText = "Cancel",
             onPrimary = {
                 showDelete = false
-                onDeleteAccount()
+                if (!isDeleting) {
+                    isDeleting = true
+                    scope.launch {
+                        val error = UserProfile.deleteAccount()
+                        isDeleting = false
+                        if (error == null) onDeleteAccount() else deleteError = error
+                    }
+                }
             },
             onSecondary = { showDelete = false }
         )
+    }
+
+    deleteError?.let { message ->
+        AuthErrorDialog(title = message) { deleteError = null }
     }
 }
 
@@ -254,7 +270,7 @@ fun PersonalDetailsScreen(onBack: () -> Unit) {
             AuthTextField(
                 label = "Phone number",
                 value = phone,
-                onValueChange = { phone = it.take(20) },     // database limit is 20
+                onValueChange = { phone = it.filter { c -> c.isDigit() }.take(11) },     // database limit is 20
                 keyboardType = KeyboardType.Phone
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -282,6 +298,10 @@ fun PersonalDetailsScreen(onBack: () -> Unit) {
                 // username and phone number are required by the database
                 if (username.isBlank() || phone.isBlank()) {
                     showMissing = true
+                } else if (phone.length != 11) {
+                    saveError = "Phone number must be 11 digits"
+                } else if (!isSaving) {
+                    // ...existing save code
                 } else if (!isSaving) {
                     isSaving = true
                     scope.launch {

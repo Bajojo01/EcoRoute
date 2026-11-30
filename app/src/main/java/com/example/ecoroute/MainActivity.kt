@@ -211,7 +211,8 @@ class MainActivity : ComponentActivity() {
                                         }
                                     },
                                     onDeleteAccount = {
-                                        // account deletion is not connected yet
+                                        ReportRepository.clear()
+                                        UserProfile.clear()
                                         navController.navigate(Routes.LOGIN) {
                                             popUpTo(0) { inclusive = true }
                                         }

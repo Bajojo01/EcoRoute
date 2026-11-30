@@ -247,7 +247,7 @@ fun SignUpScreen(
             AuthTextField(
                 label = "Phone number",
                 value = phoneNumber,
-                onValueChange = { phoneNumber = it },
+                onValueChange = { phoneNumber = it.filter { c -> c.isDigit() }.take(11) },
                 keyboardType = KeyboardType.Phone
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -286,7 +286,7 @@ fun SignUpScreen(
                 val hasBlank = username.isBlank() || email.isBlank() ||
                         phoneNumber.isBlank() || password.isBlank() || confirmPassword.isBlank()
                 // supabase needs at least 6 characters by default
-                if (hasBlank || password != confirmPassword || password.length < 6) {
+                if (hasBlank || password != confirmPassword || password.length < 6 || phoneNumber.length != 11) {
                     showError = true
                 } else if (!viewModel.isLoading) {
                     viewModel.signUp(

@@ -8,6 +8,7 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import io.github.jan.supabase.postgrest.postgrest
 
 // a row we read from user_tbl
 @Serializable
@@ -95,7 +96,20 @@ object UserProfile {
             }
         }
     }
-
+//    delete acc
+    suspend fun deleteAccount(): String? {
+        return try {
+            supabase.auth.currentUserOrNull() ?: return "Not logged in"
+            supabase.postgrest.rpc("delete_my_account")
+            try { supabase.auth.signOut() } catch (e: Exception) {
+                Log.w("EcoRoute", "Sign out after delete failed", e)
+            }
+            null
+        } catch (e: Exception) {
+            Log.e("EcoRoute", "Delete account failed", e)
+            "Could not delete account, try again"
+        }
+    }
     // called on logout so the next user doesn't see this info
     fun clear() {
         username = ""
