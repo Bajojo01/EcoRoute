@@ -37,6 +37,8 @@ import androidx.compose.ui.window.Dialog
 import com.example.ecoroute.ui.theme.AuthGreen
 import com.example.ecoroute.ui.theme.PageBackground
 import com.example.ecoroute.ui.theme.TextDark
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.text.style.TextAlign
 
 // Buttons
 @Composable
@@ -169,15 +171,25 @@ fun ReviewSheet(
 }
 
 
+// Isang linya sa review: label sa kaliwa, value sa kanan
 @Composable
 private fun ReviewRow(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
+        verticalAlignment = Alignment.Top
     ) {
         Text(text = label, color = AuthGreen, fontSize = 12.sp)
-        Text(text = value, color = TextDark, fontSize = 12.sp)
+
+        Spacer(modifier = Modifier.width(16.dp))
+
+        Text(
+            text = value,
+            color = TextDark,
+            fontSize = 12.sp,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
